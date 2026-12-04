@@ -1,0 +1,170 @@
+[
+  [
+    "T01 - Login cliente",
+    "POST /auth/login",
+    "Seed aplicado",
+    "{\"email\": \"cliente@raizes.test\", \"senha\": \"Demo@2026\"}",
+    "200",
+    "pm.test(\"Token\", () => pm.expect(r.accessToken).to.be.a(\"string\")); pm.collectionVariables.set(\"cliente\",r.accessToken);"
+  ],
+  [
+    "T02 - Login cozinha",
+    "POST /auth/login",
+    "Seed aplicado",
+    "{\"email\": \"cozinha@raizes.test\", \"senha\": \"Demo@2026\"}",
+    "200",
+    "pm.test(\"Token\", () => pm.expect(r.accessToken).to.be.a(\"string\")); pm.collectionVariables.set(\"cozinha\",r.accessToken);"
+  ],
+  [
+    "T03 - Login gerente",
+    "POST /auth/login",
+    "Seed aplicado",
+    "{\"email\": \"gerente@raizes.test\", \"senha\": \"Demo@2026\"}",
+    "200",
+    "pm.test(\"Token\", () => pm.expect(r.accessToken).to.be.a(\"string\")); pm.collectionVariables.set(\"gerente\",r.accessToken);"
+  ],
+  [
+    "T04 - Consultar cardápio",
+    "GET /unidades/1/cardapio",
+    "Seed aplicado",
+    "Sem body",
+    "200",
+    "pm.test(\"Produtos\", () => pm.expect(r.length).to.be.above(0));"
+  ],
+  [
+    "T05 - Sem token",
+    "GET /pedidos",
+    "Seed aplicado",
+    "Sem body",
+    "401",
+    "JSON de erro"
+  ],
+  [
+    "T06 - Perfil proibido",
+    "GET /auditoria",
+    "Login cliente",
+    "Sem body",
+    "403",
+    "JSON de erro"
+  ],
+  [
+    "T07 - Canal ausente",
+    "POST /pedidos",
+    "Login cliente",
+    "{\"unidadeId\": 1, \"itens\": [{\"produtoId\": 1, \"quantidade\": 2}]}",
+    "422",
+    "JSON de erro"
+  ],
+  [
+    "T08 - Quantidade inválida",
+    "POST /pedidos",
+    "Login cliente",
+    "{\"unidadeId\": 1, \"canalPedido\": \"TOTEM\", \"itens\": [{\"produtoId\": 1, \"quantidade\": -1}]}",
+    "422",
+    "JSON de erro"
+  ],
+  [
+    "T09 - Produto inexistente",
+    "POST /pedidos",
+    "Login cliente",
+    "{\"unidadeId\": 1, \"canalPedido\": \"TOTEM\", \"itens\": [{\"produtoId\": 999, \"quantidade\": 1}]}",
+    "404",
+    "JSON de erro"
+  ],
+  [
+    "T10 - Estoque insuficiente",
+    "POST /pedidos",
+    "Login cliente",
+    "{\"unidadeId\": 1, \"canalPedido\": \"TOTEM\", \"itens\": [{\"produtoId\": 1, \"quantidade\": 99}]}",
+    "409",
+    "JSON de erro"
+  ],
+  [
+    "T11 - Canal inválido",
+    "POST /pedidos",
+    "Login cliente",
+    "{\"unidadeId\": 1, \"canalPedido\": \"FAX\", \"itens\": [{\"produtoId\": 1, \"quantidade\": 2}]}",
+    "422",
+    "JSON de erro"
+  ],
+  [
+    "T12 - Criar pedido",
+    "POST /pedidos",
+    "Login cliente; saldo >= 2",
+    "{\"unidadeId\": 1, \"canalPedido\": \"TOTEM\", \"itens\": [{\"produtoId\": 1, \"quantidade\": 2}]}",
+    "201",
+    "pm.test(\"Total\", () => pm.expect(r.total).to.eql(4980)); pm.collectionVariables.set(\"pedido\",r.id);"
+  ],
+  [
+    "T13 - Filtrar canal",
+    "GET /pedidos?canalPedido=TOTEM",
+    "Seed aplicado",
+    "Sem body",
+    "200",
+    "pm.test(\"Canal\", () => pm.expect(r.every(p=>p.canalPedido===\"TOTEM\")).to.be.true);"
+  ],
+  [
+    "T14 - Aprovar",
+    "POST /pedidos/{{pedido}}/pagamentos",
+    "T12",
+    "{\"chave\": \"aprovado-{{pedido}}\", \"resultado\": \"APROVADO\"}",
+    "200",
+    "pm.test(\"Aprovado\", () => pm.expect(r.status).to.eql(\"APROVADO\"));"
+  ],
+  [
+    "T15 - COZINHA",
+    "PATCH /pedidos/{{pedido}}/status",
+    "Etapa anterior executada",
+    "{\"status\": \"COZINHA\"}",
+    "200",
+    "pm.test(\"Status\", () => pm.expect(r.status).to.eql(\"COZINHA\"));"
+  ],
+  [
+    "T16 - PRONTO",
+    "PATCH /pedidos/{{pedido}}/status",
+    "Etapa anterior executada",
+    "{\"status\": \"PRONTO\"}",
+    "200",
+    "pm.test(\"Status\", () => pm.expect(r.status).to.eql(\"PRONTO\"));"
+  ],
+  [
+    "T17 - ENTREGUE",
+    "PATCH /pedidos/{{pedido}}/status",
+    "Etapa anterior executada",
+    "{\"status\": \"ENTREGUE\"}",
+    "200",
+    "pm.test(\"Status\", () => pm.expect(r.status).to.eql(\"ENTREGUE\"));"
+  ],
+  [
+    "T18 - Novo pedido",
+    "POST /pedidos",
+    "Login cliente; estoque disponível",
+    "{\"unidadeId\": 1, \"canalPedido\": \"TOTEM\", \"itens\": [{\"produtoId\": 1, \"quantidade\": 2}]}",
+    "201",
+    "pm.collectionVariables.set(\"recusado\",r.id);"
+  ],
+  [
+    "T19 - Recusar pagamento",
+    "POST /pedidos/{{recusado}}/pagamentos",
+    "T18",
+    "{\"chave\": \"recusado-{{recusado}}\", \"resultado\": \"RECUSADO\"}",
+    "200",
+    "pm.test(\"Recusado\", () => pm.expect(r.status).to.eql(\"RECUSADO\"));"
+  ],
+  [
+    "T20 - Consultar cancelado",
+    "GET /pedidos/{{recusado}}",
+    "T19",
+    "Sem body",
+    "200",
+    "pm.test(\"Cancelado\", () => pm.expect(r.status).to.eql(\"CANCELADO\"));"
+  ],
+  [
+    "T21 - Consultar logs",
+    "GET /auditoria?limit=100",
+    "Login gerente; pedidos criados",
+    "Sem body",
+    "200",
+    "pm.test(\"Auditoria\", () => pm.expect(r.some(a=>a.acao===\"CRIAR_PEDIDO\")).to.be.true);"
+  ]
+]
