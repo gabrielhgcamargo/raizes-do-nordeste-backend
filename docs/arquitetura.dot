@@ -1,0 +1,1 @@
+digraph G {rankdir=TB; node[shape=box,fontname="Arial"]; "App / Totem / Balcão / Pickup / Web"->"API: rotas, JWT, validação"->"Application: serviços"; "Application: serviços"->"Domain: regras e enum"; "Application: serviços"->"Infrastructure: SQL e transações"->"SQLite"; "API: rotas, JWT, validação"->"Infrastructure: SQL e transações"; }
